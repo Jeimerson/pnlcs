@@ -1,0 +1,70 @@
+@extends("admin.layouts.app")
+
+@section("title", __("admin.ssl_module_configuration"))
+
+@section("content")
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+    <h1 style="margin:0;"><i class="fas fa-lock"></i> {{ __('admin.ssl_modules.title') }}</h1>
+    <a href="{{ route('admin.config.servers') }}" class="btn btn-default btn-sm">{{ __('common.actions.back') }}</a>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:15px;align-items:start;">
+@foreach($modules as $name => $module)
+<details class="card gw-card" style="overflow:hidden;">
+    <summary style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;list-style:none;">
+        <span class="gw-chevron" style="display:inline-block;transition:transform .2s;color:#999;">&#9656;</span>
+        <span style="flex:1;font-weight:600;">{{ ucfirst($name) }}</span>
+        <span class="badge {{ ($active[$name] ?? false) ? 'badge-active' : 'badge-suspended' }}">{{ ($active[$name] ?? false) ? __('common.status.active') : __('common.status.inactive') }}</span>
+    </summary>
+    <div style="padding:0 16px 16px;border-top:1px solid #e5e7eb;">
+        <form method="POST" action="{{ route('admin.config.sslModules.toggle', $name) }}" style="margin:12px 0;">
+            @csrf
+            <input type="hidden" name="active" value="{{ ($active[$name] ?? false) ? '0' : '1' }}">
+            @if($active[$name] ?? false)
+                <button type="submit" class="btn btn-default btn-sm" @if(($usage[$name] ?? 0) > 0) disabled title="{{ __('admin.modules.in_use_cannot_disable', ['count' => $usage[$name] ?? 0]) }}" @endif>{{ __('admin.modules.switch_off') }}</button>
+            @else
+                <button type="submit" class="btn btn-primary btn-sm">{{ __('admin.modules.switch_on') }}</button>
+            @endif
+        </form>
+
+        <form method="POST" action="{{ route('admin.config.testSslConnection', $name) }}" style="margin:12px 0;">
+            @csrf
+            <button type="submit" class="btn btn-default btn-sm">{{ __('common.actions.test_connection') }}</button>
+        </form>
+
+        <form method="POST" action="{{ route('admin.config.updateSslModuleSettings', $name) }}">
+            @csrf
+            @foreach($module->getConfigFields() as $key => $field)
+                <div class="form-group">
+                    <label class="form-label">{{ $field['label'] }}</label>
+                    @if(($field['type'] ?? 'text') === 'checkbox')
+                        <div class="form-check">
+                            <input type="hidden" name="settings[{{ $key }}]" value="0">
+                            <input type="checkbox" name="settings[{{ $key }}]" class="form-check-input" value="1"
+                                {{ ($settings[$name][$key] ?? $field['default'] ?? '0') === '1' ? 'checked' : '' }}>
+                            <label class="form-check-label">{{ __('common.status.enabled') }}</label>
+                        </div>
+                    @elseif(($field['type'] ?? 'text') === 'password')
+                        {{-- Never echoed back: blank keeps the stored password. --}}
+                        <input type="password" name="settings[{{ $key }}]" class="form-control" value="" autocomplete="new-password"
+                            placeholder="{{ ($settings[$name][$key] ?? '') !== '' ? __('admin.settings.smtp_password_keep') : '' }}"
+                            {{ !empty($field['required']) && ($settings[$name][$key] ?? '') === '' ? 'required' : '' }}>
+                    @else
+                        <input type="text" name="settings[{{ $key }}]" class="form-control"
+                            value="{{ $settings[$name][$key] ?? '' }}"
+                            {{ !empty($field['required']) ? 'required' : '' }}>
+                    @endif
+                </div>
+            @endforeach
+            <button type="submit" class="btn btn-primary btn-sm">{{ __('admin.ssl_modules.save_settings') }}</button>
+        </form>
+    </div>
+</details>
+@endforeach
+</div>
+
+<style>
+    .gw-card summary::-webkit-details-marker { display: none; }
+    .gw-card[open] .gw-chevron { transform: rotate(90deg); }
+</style>
+@endsection
