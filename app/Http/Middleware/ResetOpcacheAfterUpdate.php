@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
 
 /**
  * After an update (App\Services\Updates\UpdateRunner leaves the flag), the
@@ -23,7 +22,7 @@ class ResetOpcacheAfterUpdate
             if (function_exists('opcache_reset')) {
                 @opcache_reset();
             }
-            File::delete($flag);
+            @unlink($flag);
         }
 
         return $next($request);

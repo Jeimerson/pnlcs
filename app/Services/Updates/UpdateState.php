@@ -2,7 +2,6 @@
 
 namespace App\Services\Updates;
 
-use Illuminate\Support\Facades\File;
 use RuntimeException;
 
 /**
@@ -100,7 +99,7 @@ class UpdateState
             fclose($handle);
         }
         if ($written !== strlen($json) || ! $synced || ! @rename($tmp, $full)) {
-            File::delete($tmp);
+            @unlink($tmp);
             throw new RuntimeException("Cannot record {$file} in ".dirname($full).' (is the disk full?)');
         }
     }
@@ -122,14 +121,14 @@ class UpdateState
         }
 
         $data = json_decode((string) file_get_contents($claimed), true);
-        File::delete($claimed);
+        @unlink($claimed);
 
         return is_array($data) ? $data : null;
     }
 
     public function forget(string $file): void
     {
-        File::delete($this->path($file));
+        @unlink($this->path($file));
     }
 
     /** What the admin area shows while an update is prepared or applied. */
@@ -202,7 +201,7 @@ class UpdateState
         $choices = $this->read("resolutions/{$version}.json") ?? [];
         unset($choices[$path]);
         $this->write("resolutions/{$version}.json", $choices);
-        File::delete($this->path("resolutions/{$version}/files/{$path}"));
+        @unlink($this->path("resolutions/{$version}/files/{$path}"));
     }
 
     /** A version and a path that stay inside the updater's directory. */
